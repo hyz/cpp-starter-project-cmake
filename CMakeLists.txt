@@ -1,0 +1,310 @@
+# Copyright 2019-present, Joseph Garnier
+# All rights reserved.
+#
+# This source code is licensed under the license found in the
+# LICENSE file in the root directory of this source tree.
+# =============================================================================
+# What Is This?
+# -------------
+# See README file in the root directory of this source tree.
+
+cmake_minimum_required(VERSION 4.0.1 FATAL_ERROR)
+
+message(STATUS "=================================================================")
+message(STATUS "             🏗️  Buildsystem Generator Project                  ")
+message(STATUS "                     of '${PROJECT_NAME}'                  ")
+message(STATUS "=================================================================")
+message(STATUS "🔧 Project Info:")
+message(STATUS "   • Name              : ${PROJECT_NAME}")
+message(STATUS "   • Version           : ${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}.${PROJECT_VERSION_PATCH}")
+message(STATUS "   • Author            : ${PROJECT_VENDOR_NAME} (${PROJECT_VENDOR_CONTACT})")
+message(STATUS "   • Description       : ${PROJECT_SUMMARY}")
+message(STATUS "   • Generator         : ${CMAKE_GENERATOR}")
+message(STATUS "🔨 Build Settings:")
+message(STATUS "   • C++ Standard      : ${CMAKE_CXX_STANDARD}")
+message(STATUS "   • Build Type        : ${CMAKE_BUILD_TYPE}")
+message(STATUS "   • Default Libs Type : ${DEFAULT_LIBS_TYPE}")
+message(STATUS "   • Toolchain File    : ${CMAKE_TOOLCHAIN_FILE}")
+message(STATUS "   • Compile Commands  : ${CMAKE_EXPORT_COMPILE_COMMANDS}")
+message(STATUS "🧪 Test Rules Generator:")
+message(STATUS "   • Enabled           : ${ENABLE_TEST_MODULE}")
+message(STATUS "📊 Code Analysis Rules Generator:")
+message(STATUS "   • Enabled           : ${ENABLE_CODE_ANALYSIS_MODULE}")
+message(STATUS "📚 Documentation Rules Generator:")
+message(STATUS "   • Enabled           : ${ENABLE_DOC_MODULE}")
+message(STATUS "📤 Export Rules Generator:")
+message(STATUS "   • Enabled           : ${ENABLE_EXPORT_MODULE}")
+message(STATUS "   • Export Namespace  : ${EXPORT_NAMESPACE}")
+message(STATUS "   • Install Dir       : ${CMAKE_INSTALL_PREFIX}")
+message(STATUS "📦 Packaging Rules Generator:")
+message(STATUS "   • Enabled           : ${ENABLE_PACKAGE_MODULE}")
+
+###############################################################################
+### 1. Buildsystem project setup
+###############################################################################
+message(STATUS "")
+message(STATUS "=================================================================")
+message(STATUS "🔨 [1/7] Buildsystem Project Setup")
+
+####################### Check the project identifier ##########################
+if(NOT DEFINED PROJECT_NAME)
+  message(FATAL_ERROR "Project identifier is not valid: PROJECT_NAME must be specified!")
+endif()
+if("${PROJECT_NAME}" MATCHES " ")
+  message(FATAL_ERROR "Project identifier is not valid: PROJECT_NAME '${PROJECT_NAME}' cannot contain spaces!")
+endif()
+message(VERBOSE "Project identifier '${PROJECT_NAME}' validated")
+
+####################### Declare project metadata ##############################
+set(${PROJECT_NAME}_SUMMARY         "${PROJECT_SUMMARY}")
+set(${PROJECT_NAME}_VENDOR_NAME     "${PROJECT_VENDOR_NAME}")
+set(${PROJECT_NAME}_VENDOR_CONTACT  "${PROJECT_VENDOR_CONTACT}")
+set(${PROJECT_NAME}_VERSION_MAJOR   "${PROJECT_VERSION_MAJOR}")
+set(${PROJECT_NAME}_VERSION_MINOR   "${PROJECT_VERSION_MINOR}")
+set(${PROJECT_NAME}_VERSION_PATCH   "${PROJECT_VERSION_PATCH}")
+set(${PROJECT_NAME}_VERSION         "${${PROJECT_NAME}_VERSION_MAJOR}.${${PROJECT_NAME}_VERSION_MINOR}.${${PROJECT_NAME}_VERSION_PATCH}")
+project("${PROJECT_NAME}"
+  VERSION "${${PROJECT_NAME}_VERSION}"
+  DESCRIPTION "${${PROJECT_NAME}_SUMMARY}"
+  HOMEPAGE_URL "${${PROJECT_NAME}_VENDOR_CONTACT}"
+  LANGUAGES CXX)
+message(STATUS "Project declared")
+
+####################### Define and check project structure ####################
+set(${PROJECT_NAME}_PROJECT_DIR             "${CMAKE_CURRENT_SOURCE_DIR}")
+set(${PROJECT_NAME}_BUILD_DIR               "${CMAKE_CURRENT_BINARY_DIR}")
+set(${PROJECT_NAME}_CMAKE_DIR               "${${PROJECT_NAME}_PROJECT_DIR}/cmake")
+set(${PROJECT_NAME}_CMAKE_INTERNAL_DIR      "${${PROJECT_NAME}_CMAKE_DIR}/internal")
+set(${PROJECT_NAME}_CMAKE_MODULES_DIR       "${${PROJECT_NAME}_CMAKE_DIR}/modules")
+set(${PROJECT_NAME}_CMAKE_RULES_DIR         "${${PROJECT_NAME}_CMAKE_DIR}/rules")
+set(${PROJECT_NAME}_CMAKE_TEMPLATES_DIR     "${${PROJECT_NAME}_CMAKE_DIR}/templates")
+set(${PROJECT_NAME}_CMAKE_TOOLCHAINS_DIR    "${${PROJECT_NAME}_CMAKE_DIR}/toolchains")
+list(APPEND CMAKE_MODULE_PATH
+  "${${PROJECT_NAME}_CMAKE_INTERNAL_DIR}"
+  "${${PROJECT_NAME}_CMAKE_MODULES_DIR}"
+  "${${PROJECT_NAME}_CMAKE_RULES_DIR}"
+  "${${PROJECT_NAME}_CMAKE_TEMPLATES_DIR}"
+  "${${PROJECT_NAME}_CMAKE_TOOLCHAINS_DIR}")
+set(${PROJECT_NAME}_DATA_DIR                "${${PROJECT_NAME}_PROJECT_DIR}/data")
+set(${PROJECT_NAME}_DOCS_DIR                "${${PROJECT_NAME}_PROJECT_DIR}/docs")
+set(${PROJECT_NAME}_EXAMPLES_DIR            "${${PROJECT_NAME}_PROJECT_DIR}/examples")
+set(${PROJECT_NAME}_EXTRAS_DIR              "${${PROJECT_NAME}_PROJECT_DIR}/extras")
+set(${PROJECT_NAME}_INCLUDE_DIR             "${${PROJECT_NAME}_PROJECT_DIR}/include")
+set(${PROJECT_NAME}_SRC_DIR                 "${${PROJECT_NAME}_PROJECT_DIR}/src")
+set(${PROJECT_NAME}_TESTS_DIR               "${${PROJECT_NAME}_PROJECT_DIR}/tests")
+set(${PROJECT_NAME}_THIRD_PARTY_DIR         "${${PROJECT_NAME}_PROJECT_DIR}/third_party")
+set(${PROJECT_NAME}_TOOLS_DIR               "${${PROJECT_NAME}_PROJECT_DIR}/tools")
+
+list(APPEND ${PROJECT_NAME}_PROJECT_DIRS
+  "${${PROJECT_NAME}_BUILD_DIR}"
+  "${${PROJECT_NAME}_CMAKE_DIR}"
+  "${${PROJECT_NAME}_CMAKE_INTERNAL_DIR}"
+  "${${PROJECT_NAME}_CMAKE_MODULES_DIR}"
+  "${${PROJECT_NAME}_CMAKE_RULES_DIR}"
+  "${${PROJECT_NAME}_CMAKE_TEMPLATES_DIR}"
+  "${${PROJECT_NAME}_CMAKE_TOOLCHAINS_DIR}"
+  "${${PROJECT_NAME}_DATA_DIR}"
+  "${${PROJECT_NAME}_DOCS_DIR}"
+  "${${PROJECT_NAME}_EXAMPLES_DIR}"
+  "${${PROJECT_NAME}_EXTRAS_DIR}"
+  "${${PROJECT_NAME}_INCLUDE_DIR}"
+  "${${PROJECT_NAME}_SRC_DIR}"
+  "${${PROJECT_NAME}_TESTS_DIR}"
+  "${${PROJECT_NAME}_THIRD_PARTY_DIR}"
+  "${${PROJECT_NAME}_TOOLS_DIR}")
+
+if((NOT "${CMAKE_CURRENT_SOURCE_DIR}" STREQUAL "${CMAKE_SOURCE_DIR}")
+    OR (NOT "${CMAKE_CURRENT_BINARY_DIR}" STREQUAL "${CMAKE_BINARY_DIR}"))
+  message(FATAL_ERROR "Project structure is invalid: this CMakeLists.txt file must be in the project root directory!")
+endif()
+foreach(folder IN ITEMS ${${PROJECT_NAME}_PROJECT_DIRS})
+  if((NOT EXISTS "${folder}") OR (NOT IS_DIRECTORY "${folder}"))
+    message(FATAL_ERROR "Project structure is invalid: missing directory ${folder}!")
+  endif()
+endforeach()
+
+message(VERBOSE "Project source-tree located in ${${PROJECT_NAME}_PROJECT_DIR}")
+message(VERBOSE "Project build-tree located in ${${PROJECT_NAME}_BUILD_DIR}")
+
+# Build folder must be in the `build/` directory
+if(NOT "${${PROJECT_NAME}_BUILD_DIR}" MATCHES "^${${PROJECT_NAME}_PROJECT_DIR}/build")
+  message(FATAL_ERROR "Project structure is invalid: the build folder '${${PROJECT_NAME}_BUILD_DIR}' must be inside the directory '<project-dir>/build/'!")
+endif()
+
+message(VERBOSE "Project structure validated")
+
+####################### Import CMake functions and macros #####################
+# CMake extra commands
+include(GenerateTargetStatusSummary)
+include(ImportExternalDependency)
+include(ImportInternalDependency)
+include(PrintPathList)
+include(PrintStringList)
+include(PrintProjectConfigurationSummary)
+include(PrintTargetPropertiesSummary)
+include(PrintTargetStatusSummaries)
+include(ValidateUserInputs)
+
+# CMake modules
+include(CMakePackageConfigHelpers)
+include(FetchContent)
+include(GenerateExportHeader)
+include(GNUInstallDirs)
+
+# Custom modules
+include(BinaryTarget)
+include(CMakeTargetsFile)
+include(Debug)
+include(Dependency)
+include(Directory)
+include(FileManip)
+include(Map)
+include(PathManip)
+include(Print)
+include(StringManip)
+
+message(STATUS "Project initialized")
+
+###############################################################################
+### 2. Application binaries configuration (add all app binary targets)
+###############################################################################
+message(STATUS "")
+message(STATUS "=================================================================")
+message(STATUS "🧱 [2/7] Binaries Configuration")
+
+####################### Detect architecture and configure system infos ########
+if(NOT CMAKE_SYSTEM_PROCESSOR)
+  set(CMAKE_SYSTEM_PROCESSOR ${CMAKE_HOST_SYSTEM_PROCESSOR})
+endif()
+message(STATUS "Processor architecture is ${CMAKE_SYSTEM_PROCESSOR}")
+set(SYSTEM_NAME "${CMAKE_SYSTEM_NAME}-${CMAKE_CXX_COMPILER_ID}-${CMAKE_SYSTEM_PROCESSOR}")
+string(TOLOWER ${SYSTEM_NAME} SYSTEM_NAME)
+message(STATUS "System name set to '${SYSTEM_NAME}'")
+
+####################### Set output directories ################################
+if(NOT CMAKE_RUNTIME_OUTPUT_DIRECTORY)
+  set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/${CMAKE_INSTALL_BINDIR}")
+endif()
+if(NOT CMAKE_LIBRARY_OUTPUT_DIRECTORY)
+  set(CMAKE_LIBRARY_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/${CMAKE_INSTALL_LIBDIR}")
+endif()
+if(NOT CMAKE_ARCHIVE_OUTPUT_DIRECTORY)
+  set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/${CMAKE_INSTALL_LIBDIR}")
+endif()
+print(STATUS "Built files will be located into '@rp@/' or '@rp@/'" "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}" "${CMAKE_LIBRARY_OUTPUT_DIRECTORY}")
+
+####################### Set C++ build environment #############################
+validate_cxx_standard_version("${CMAKE_CXX_STANDARD}" true is_valid err_msg)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+message(STATUS "C++ standard version set to C++${CMAKE_CXX_STANDARD}")
+
+# CMAKE_BUILD_TYPE is set in CMakePresets.json
+validate_build_type("${CMAKE_BUILD_TYPE}" true is_valid err_msg)
+message(STATUS "Build type set to '${CMAKE_BUILD_TYPE}'")
+
+if("${DEFAULT_LIBS_TYPE}" STREQUAL "staticLib")
+  set(BUILD_SHARED_LIBS OFF)
+elseif("${DEFAULT_LIBS_TYPE}" STREQUAL "sharedLib")
+  set(BUILD_SHARED_LIBS ON)
+else()
+  message(FATAL_ERROR "Unknown default libraries type: ${DEFAULT_LIBS_TYPE}. It must be 'staticLib' or 'sharedLib'!")
+endif()
+message(STATUS "Build shared libs set to '${BUILD_SHARED_LIBS}'")
+
+################### Organize IDE folders and configure generator settings #####
+set(CMAKE_FOLDER "PredefinedTargets")
+set_property(GLOBAL PROPERTY USE_FOLDERS ON)
+set_property(GLOBAL PROPERTY PREDEFINED_TARGETS_FOLDER "${CMAKE_FOLDER}")
+message(STATUS "Predefined targets moved to folder '${CMAKE_FOLDER}'")
+
+# Enable compile_commands.json if requested
+if(${CMAKE_EXPORT_COMPILE_COMMANDS})
+  message(STATUS "Compile commands export enabled (compile_commands.json will be generated)")
+else()
+  message(STATUS "Compile commands export disabled")
+endif()
+
+####################### Load target settings ##################################
+message(CHECK_START "Loading CMakeTargets file")
+cmake_targets_file(LOAD "${${PROJECT_NAME}_PROJECT_DIR}/CMakeTargets.json")
+message(CHECK_PASS "done")
+
+####################### Process subfolders ####################################
+message(STATUS "Enter in directory 'src/'")
+add_subdirectory(src)
+message(STATUS "Leave directory 'src/'")
+###############################################################################
+
+###############################################################################
+### 3. Test Step (add target "X")
+###############################################################################
+message(STATUS "")
+message(STATUS "=================================================================")
+message(STATUS "🧪 [3/7] Test Suite Configuration")
+if(${ENABLE_TEST_MODULE})
+  include(TestGenModule)
+else()
+  message(STATUS "Test suite generation is disabled - skipping step")
+endif()
+###############################################################################
+
+###############################################################################
+### 4. Code Analysis Step (add target "X")
+###############################################################################
+message(STATUS "")
+message(STATUS "=================================================================")
+message(STATUS "📊 [4/7] Code Analysis Configuration")
+if(${ENABLE_CODE_ANALYSIS_MODULE})
+  include(CodeAnalysisGenModule)
+else()
+  message(STATUS "Code analysis generation is disabled - skipping step")
+endif()
+###############################################################################
+
+###############################################################################
+### 5. Documentation Step (add target "X")
+###############################################################################
+message(STATUS "")
+message(STATUS "=================================================================")
+message(STATUS "📚 [5/7] Documentation System Setup")
+if(${ENABLE_DOC_MODULE})
+  include(DocGenModule)
+else()
+  message(STATUS "Documentation generation is disabled - skipping step")
+endif()
+###############################################################################
+
+###############################################################################
+### 6. Export Step (add target "X")
+###############################################################################
+message(STATUS "")
+message(STATUS "=================================================================")
+message(STATUS "📤 [6/7] Install Rules & Export Definitions")
+if(${ENABLE_EXPORT_MODULE})
+  include(ExportGenModule)
+else()
+  message(STATUS "Export generation is disabled - skipping step")
+endif()
+###############################################################################
+
+###############################################################################
+### 7. Packaging Step (add target "X")
+###############################################################################
+message(STATUS "")
+message(STATUS "=================================================================")
+message(STATUS "📦 [7/7] Packaging Specification & Artifact Output")
+if(${ENABLE_PACKAGE_MODULE})
+  include(PackageGenModule)
+else()
+  message(STATUS "Packaging generation is disabled - skipping step")
+endif()
+###############################################################################
+
+####################### Project summary ##########################################
+message(STATUS "")
+message(STATUS "=================================================================")
+print_project_configuration_summary()
+print_target_status_summaries("_STATUS_SUMMARY")
+message(STATUS "")
+message(STATUS "=================================================================")
+message(STATUS "✅ Buildsystem generation completed")

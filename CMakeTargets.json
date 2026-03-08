@@ -1,0 +1,66 @@
+{
+  "$schema": "cmake/modules/schema.json",
+  "$id": "schema.json",
+  "targets": {
+    "src": {
+      "name": "my-main-bin",
+      "type": "executable",
+      "build": {
+        "compileFeatures": ["cxx_std_20"],
+        "compileDefinitions": [],
+        "compileOptions": [],
+        "linkOptions": []
+      },
+      "mainFile": "src/main.cpp",
+      "pchFile": "include/project-name/project-name_pch.h",
+      "headerPolicy": {
+        "mode": "split",
+        "includeDir": "include/project-name"
+      },
+      "extDependencies": {
+        "spdlog": {
+          "rulesFile": "generic",
+          "minVersion": "1.17.0",
+          "integrationMethod": "FIND_AND_FETCH",
+          "packageLocation": {
+            "windows": "D:/Documents/Software_Libraries/spdlog-1.17.0/build",
+            "unix": "/opt/spdlog/1.17.0/build",
+            "macos": "/opt/spdlog/1.17.0/build"
+          },
+          "downloadInfo": {
+            "kind": "git",
+            "repository": "https://github.com/gabime/spdlog.git",
+            "tag": "79524dd"
+          },
+          "optional": false,
+          "build": {
+            "compileFeatures": [],
+            "compileDefinitions": [],
+            "compileOptions": [],
+            "linkOptions": []
+          }
+        },
+        "Qt6": {
+          "rulesFile": "cmake/rules/RulesLibQt6.cmake",
+          "packageLocation": {
+            "windows": "D:/Documents/Software_Libraries/Qt/6.8.0/mingw_64",
+            "unix": "/opt/Qt/6.8.0/gcc_64/lib/cmake",
+            "macos": "/opt/Qt/6.8.0/gcc_64/lib/cmake"
+          },
+          "minVersion": "6.8.0",
+          "optional": true
+        },
+        "googletest": {
+          "rulesFile": "third_party/googletest/googletest.cmake",
+          "minVersion": "1.17.0",
+          "downloadInfo": {
+            "kind": "git",
+            "repository": "https://github.com/google/googletest.git",
+            "tag": "52eb810"
+          },
+          "optional": true
+        }
+      }
+    }
+  }
+}
